@@ -1,0 +1,13 @@
+{
+  "modelo_padrao": "base",
+  "idioma_padrao": "pt",
+  "pasta_saida": "C:/Users/Pattrick/Downloads",
+  "formatos_arquivo": [
+    "srt"
+  ],
+  "auto_salvar_arquivo": true,
+  "formatos_batch": [
+    "txt"
+  ],
+  "auto_salvar_batch": true
+}

@@ -1,0 +1,6 @@
+openai-whisper
+pywebview
+python-docx
+pydub
+torch
+ffmpeg-python

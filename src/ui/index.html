@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhisperBox</title>
+<style>
+/* ── Reset e base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0f0f0f;
+  --surface:   #1a1a1a;
+  --surface2:  #222222;
+  --border:    #2a2a2a;
+  --accent:    #2563eb;
+  --accent-h:  #1d4ed8;
+  --success:   #22c55e;
+  --danger:    #ef4444;
+  --danger-h:  #dc2626;
+  --text:      #f5f5f5;
+  --muted:     #a0a0a0;
+  --radius:    8px;
+  --trans:     0.15s ease;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* ── Scrollbar ───────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+
+/* ── Topbar ──────────────────────────────────────────────── */
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+#logo {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text);
+  margin-right: 8px;
+}
+
+#logo span { color: var(--accent); }
+
+.top-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.top-field label { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+select, input[type="text"] {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  padding: 5px 8px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color var(--trans);
+}
+
+select:focus, input[type="text"]:focus {
+  border-color: var(--accent);
+}
+
+select { cursor: pointer; }
+
+#pasta-row { flex: 1; min-width: 180px; }
+#pasta-row input { width: 100%; }
+
+.btn-icon {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+  padding: 5px 10px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: color var(--trans), border-color var(--trans);
+  line-height: 1;
+}
+
+.btn-icon:hover { color: var(--text); border-color: #444; }
+
+/* ── Abas ────────────────────────────────────────────────── */
+#tabs-nav {
+  display: flex;
+  gap: 2px;
+  padding: 10px 16px 0;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.tab-btn {
+  padding: 8px 20px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--trans), border-color var(--trans);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.tab-btn:hover { color: var(--text); }
+.tab-btn.ativa { color: var(--text); border-bottom-color: var(--accent); }
+
+/* ── Conteúdo das abas ───────────────────────────────────── */
+#tabs-content {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.aba {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+  padding: 12px 16px;
+  gap: 10px;
+}
+
+.aba.ativa { display: flex; }
+
+/* ── Cards / painéis ─────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+/* ── Drop zone ───────────────────────────────────────────── */
+#dropzone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  cursor: pointer;
+  transition: border-color var(--trans), background var(--trans);
+  min-height: 90px;
+}
+
+#dropzone:hover, #dropzone.drag-over {
+  border-color: var(--accent);
+  background: rgba(37, 99, 235, 0.06);
+}
+
+#dropzone .dz-icon { font-size: 28px; color: var(--muted); }
+#dropzone .dz-text { color: var(--muted); font-size: 13px; text-align: center; }
+#dropzone .dz-file { color: var(--text); font-size: 13px; font-weight: 500; }
+
+/* ── Controles de ação ───────────────────────────────────── */
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Botões ──────────────────────────────────────────────── */
+.btn {
+  padding: 7px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition: background var(--trans), opacity var(--trans);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-h); }
+
+.btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+.btn-danger:hover:not(:disabled) { background: rgba(239,68,68,.12); }
+
+.btn-ghost {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover:not(:disabled) { border-color: #444; }
+
+.btn-success { background: var(--success); color: #000; }
+.btn-success:hover:not(:disabled) { filter: brightness(0.9); }
+
+/* Spinner inline dentro do botão */
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: none;
+}
+
+.btn.carregando .spinner { display: inline-block; }
+.btn.carregando .btn-label { opacity: 0.6; }
+
+/* ── Status label ────────────────────────────────────────── */
+#status-label {
+  font-size: 12px;
+  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#status-label.ok    { color: var(--success); }
+#status-label.erro  { color: var(--danger); }
+
+/* ── Barra de progresso ──────────────────────────────────── */
+.progress-wrap {
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.3s ease;
+  width: 0%;
+}
+
+/* Barra indeterminada — CSS puro, sem JS */
+.progress-fill.indet {
+  width: 40%;
+  animation: progress-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes progress-slide {
+  0%   { transform: translateX(-200%); }
+  100% { transform: translateX(400%); }
+}
+
+/* ── Área de texto ───────────────────────────────────────── */
+#transcricao-texto {
+  flex: 1;
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 12px;
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+}
+
+/* ── Rodapé da aba Arquivo ───────────────────────────────── */
+#rodape-arquivo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fmt-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fmt-group label { color: var(--muted); font-size: 12px; }
+
+/* Checkbox estilizado */
+.chk-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+  transition: color var(--trans);
+}
+
+.chk-label input[type="checkbox"] { display: none; }
+
+.chk-box {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #444;
+  border-radius: 4px;
+  background: var(--surface2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--trans), border-color var(--trans);
+  flex-shrink: 0;
+}
+
+.chk-label input:checked + .chk-box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.chk-label input:checked + .chk-box::after {
+  content: "✓";
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.chk-label:hover { color: var(--text); }
+
+.separator-v {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+/* ── Aba Lote ────────────────────────────────────────────── */
+#lote-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#lote-lista-wrap {
+  flex: 1;
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-y: auto;
+}
+
+#lote-lista-vazio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.lote-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  animation: fade-in 0.2s ease;
+}
+
+.lote-item:last-child { border-bottom: none; }
+
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+
+.lote-item-nome {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.lote-item-detalhe {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.badge-aguardando  { background: #333; color: var(--muted); }
+.badge-processando { background: rgba(37,99,235,.2); color: #60a5fa; }
+.badge-concluido   { background: rgba(34,197,94,.15); color: var(--success); }
+.badge-erro        { background: rgba(239,68,68,.15); color: var(--danger); }
+
+#lote-rodape {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#lote-resumo { font-size: 12px; color: var(--muted); margin-left: auto; }
+
+/* ── Toast ───────────────────────────────────────────────── */
+#toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text);
+  max-width: 320px;
+  animation: slide-up 0.25s ease;
+  pointer-events: none;
+}
+
+.toast.toast-ok   { border-left: 3px solid var(--success); }
+.toast.toast-erro { border-left: 3px solid var(--danger); }
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-out {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-8px); }
+}
+
+.toast.saindo { animation: slide-out 0.2s ease forwards; }
+
+/* ── Animação spin ───────────────────────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Rodapé de crédito ───────────────────────────────────── */
+#footer-credit {
+  flex-shrink: 0;
+  text-align: center;
+  padding: 4px 0 6px;
+  font-size: 11px;
+  color: #383838;
+  letter-spacing: 0.2px;
+  user-select: none;
+}
+
+/* ── Badge de device ─────────────────────────────────────── */
+#device-badge {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 20px;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+#device-badge.cuda { background: rgba(34,197,94,.15); color: var(--success); }
+#device-badge.cpu  { background: rgba(160,160,160,.12); color: var(--muted); }
+
+/* ── Modal de download ───────────────────────────────────── */
+#modal-download {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.65);
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+}
+
+#modal-download.visivel { display: flex; }
+
+#modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px 32px;
+  width: 360px;
+  max-width: 90vw;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: fade-in 0.2s ease;
+}
+
+#modal-titulo {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+#modal-subtitulo {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: -8px;
+}
+
+.modal-progress-wrap {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.modal-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+  width: 0%;
+  transition: width 0.4s ease;
+}
+
+#modal-percent {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+}
+
+#modal-mb {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+#modal-aviso {
+  font-size: 11px;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+</style>
+</head>
+<body>
+
+<!-- ── Topbar ─────────────────────────────────────────────── -->
+<div id="topbar">
+  <div id="logo">Whisper<span>Box</span></div>
+
+  <div class="top-field">
+    <label>Modelo</label>
+    <select id="sel-modelo">
+      <option value="tiny">tiny — 1 GB</option>
+      <option value="base" selected>base — 1 GB</option>
+      <option value="small">small — 2 GB</option>
+      <option value="medium">medium — 5 GB</option>
+      <option value="large">large — 10 GB</option>
+    </select>
+  </div>
+
+  <div class="top-field">
+    <label>Idioma</label>
+    <select id="sel-idioma">
+      <option value="auto">Automático</option>
+      <option value="pt" selected>Português</option>
+      <option value="en">Inglês</option>
+      <option value="es">Espanhol</option>
+      <option value="fr">Francês</option>
+      <option value="de">Alemão</option>
+      <option value="it">Italiano</option>
+      <option value="ja">Japonês</option>
+    </select>
+  </div>
+
+  <div class="top-field pasta-row" style="flex:1;min-width:160px;">
+    <label>Saída</label>
+    <input type="text" id="inp-pasta" placeholder="mesma pasta do arquivo" style="flex:1;width:100%;">
+    <button class="btn-icon" id="btn-pasta" title="Selecionar pasta">…</button>
+  </div>
+
+  <div id="device-badge"></div>
+</div>
+
+<!-- ── Modal de download ───────────────────────────────────── -->
+<div id="modal-download" role="dialog" aria-modal="true">
+  <div id="modal-box">
+    <div id="modal-titulo">Baixando modelo Whisper</div>
+    <div id="modal-subtitulo"></div>
+    <div class="modal-progress-wrap">
+      <div class="modal-progress-fill" id="modal-progress-fill"></div>
+    </div>
+    <div id="modal-percent">0%</div>
+    <div id="modal-mb"></div>
+    <div id="modal-aviso">Isso acontece apenas uma vez por modelo.</div>
+  </div>
+</div>
+
+<!-- ── Navegação de abas ───────────────────────────────────── -->
+<div id="tabs-nav">
+  <button class="tab-btn ativa" data-tab="arquivo">Arquivo único</button>
+  <button class="tab-btn" data-tab="lote">Lote</button>
+</div>
+
+<!-- ── Conteúdo ───────────────────────────────────────────── -->
+<div id="tabs-content">
+
+  <!-- ── Aba: Arquivo único ─────────────────────────────── -->
+  <div class="aba ativa" id="tab-arquivo">
+
+    <!-- Drop zone -->
+    <div id="dropzone">
+      <div class="dz-icon"><svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="9" y2="17"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="15" y1="14" x2="15" y2="17"/></svg></div>
+      <div class="dz-text" id="dz-texto">Arraste um arquivo aqui ou <strong>clique para selecionar</strong></div>
+    </div>
+
+    <!-- Ação + status -->
+    <div class="action-row">
+      <button class="btn btn-primary" id="btn-transcrever" disabled>
+        <div class="spinner"></div>
+        <span class="btn-label">Transcrever</span>
+      </button>
+      <button class="btn btn-danger" id="btn-cancelar" disabled>Cancelar</button>
+      <span id="status-label"></span>
+    </div>
+
+    <!-- Barra de progresso -->
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- Área de transcrição -->
+    <textarea id="transcricao-texto" readonly placeholder="A transcrição aparecerá aqui…"></textarea>
+
+    <!-- Rodapé: formatos + auto-salvar + botões -->
+    <div id="rodape-arquivo">
+      <span style="color:var(--muted);font-size:12px;">Formato:</span>
+      <label class="chk-label"><input type="checkbox" class="chk-fmt-arq" value="txt" checked><span class="chk-box"></span>.TXT</label>
+      <label class="chk-label"><input type="checkbox" class="chk-fmt-arq" value="srt" checked><span class="chk-box"></span>.SRT</label>
+      <label class="chk-label"><input type="checkbox" class="chk-fmt-arq" value="docx"><span class="chk-box"></span>.DOCX</label>
+      <label class="chk-label"><input type="checkbox" class="chk-fmt-arq" value="json"><span class="chk-box"></span>.JSON</label>
+      <div class="separator-v"></div>
+      <label class="chk-label">
+        <input type="checkbox" id="chk-auto-arq">
+        <span class="chk-box"></span>
+        Salvar automaticamente ao concluir
+      </label>
+      <div class="separator-v"></div>
+      <button class="btn btn-ghost" id="btn-salvar" disabled>Salvar selecionados</button>
+      <button class="btn btn-ghost" id="btn-copiar" disabled>Copiar</button>
+    </div>
+  </div><!-- /tab-arquivo -->
+
+  <!-- ── Aba: Lote ──────────────────────────────────────── -->
+  <div class="aba" id="tab-lote">
+
+    <!-- Topo: adicionar + formatos -->
+    <div id="lote-topo">
+      <button class="btn btn-primary" id="btn-lote-add">+ Adicionar arquivos</button>
+      <span style="color:var(--muted);font-size:12px;margin-left:4px;">Exportar como:</span>
+      <label class="chk-label"><input type="checkbox" class="chk-fmt-lote" value="txt" checked><span class="chk-box"></span>.TXT</label>
+      <label class="chk-label"><input type="checkbox" class="chk-fmt-lote" value="srt" checked><span class="chk-box"></span>.SRT</label>
+      <label class="chk-label"><input type="checkbox" class="chk-fmt-lote" value="docx"><span class="chk-box"></span>.DOCX</label>
+      <label class="chk-label"><input type="checkbox" class="chk-fmt-lote" value="json"><span class="chk-box"></span>.JSON</label>
+      <div class="separator-v"></div>
+      <label class="chk-label">
+        <input type="checkbox" id="chk-auto-lote" checked>
+        <span class="chk-box"></span>
+        Salvar automaticamente
+      </label>
+    </div>
+
+    <!-- Lista de arquivos -->
+    <div id="lote-lista-wrap">
+      <div id="lote-lista-vazio">Nenhum arquivo adicionado.</div>
+      <div id="lote-lista"></div>
+    </div>
+
+    <!-- Rodapé do lote -->
+    <div id="lote-rodape">
+      <button class="btn btn-primary" id="btn-lote-iniciar" disabled>
+        <div class="spinner"></div>
+        <span class="btn-label">Iniciar lote</span>
+      </button>
+      <button class="btn btn-danger" id="btn-lote-cancelar" disabled>Cancelar</button>
+      <button class="btn btn-ghost" id="btn-lote-limpar">Limpar lista</button>
+      <span id="lote-resumo"></span>
+    </div>
+  </div><!-- /tab-lote -->
+
+</div><!-- /tabs-content -->
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- Rodapé de crédito -->
+<div id="footer-credit">Created by Pattrick Oliveira <svg xmlns="http://www.w3.org/2000/svg" width="18" height="13" viewBox="0 0 18 13" style="vertical-align:middle;margin-left:3px;border-radius:2px"><rect width="18" height="13" fill="#009C3B"/><polygon points="9,1.5 16.5,6.5 9,11.5 1.5,6.5" fill="#FEDF00"/><circle cx="9" cy="6.5" r="2.6" fill="#002776"/><path d="M6.45,5.6 Q9,4.5 11.55,5.6" stroke="#fff" stroke-width="0.55" fill="none"/></svg></div>
+
+<script>
+"use strict";
+
+// ── Estado global ────────────────────────────────────────────
+const Estado = {
+  aba: "arquivo",
+  arquivo: { path: null, nome: null },
+  segmentos: [],
+  transcrevendo: false,
+  lote: [],           // [{path, nome, status, detalhe}]
+  loteRodando: false,
+};
+
+// ── Atalhos DOM ──────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const qAll = sel => document.querySelectorAll(sel);
+
+// ── Navegação de abas ────────────────────────────────────────
+qAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const alvo = btn.dataset.tab;
+    Estado.aba = alvo;
+    qAll(".tab-btn").forEach(b => b.classList.remove("ativa"));
+    qAll(".aba").forEach(a => a.classList.remove("ativa"));
+    btn.classList.add("ativa");
+    $(`tab-${alvo}`).classList.add("ativa");
+  });
+});
+
+// ── Topbar ───────────────────────────────────────────────────
+
+$("btn-pasta").addEventListener("click", async () => {
+  const r = await window.pywebview.api.selecionar_pasta();
+  if (r.path) $("inp-pasta").value = r.path;
+  persistirConfig();
+});
+
+// Persiste configurações ao mudar qualquer controle do topo
+["sel-modelo", "sel-idioma", "inp-pasta"].forEach(id => {
+  $(id).addEventListener("change", persistirConfig);
+});
+$("inp-pasta").addEventListener("blur", persistirConfig);
+
+// ── Drop zone ────────────────────────────────────────────────
+const dropzone = $("dropzone");
+
+dropzone.addEventListener("click", selecionarArquivo);
+
+dropzone.addEventListener("dragover", e => {
+  e.preventDefault();
+  dropzone.classList.add("drag-over");
+});
+
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag-over"));
+
+dropzone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropzone.classList.remove("drag-over");
+  const arquivo = e.dataTransfer.files[0];
+  if (arquivo) definirArquivo(arquivo.path || arquivo.name, arquivo.name);
+});
+
+async function selecionarArquivo() {
+  const r = await window.pywebview.api.selecionar_arquivo();
+  if (r.path) definirArquivo(r.path, r.nome);
+}
+
+function definirArquivo(path, nome) {
+  Estado.arquivo = { path, nome };
+  $("dz-texto").innerHTML = `<strong class="dz-file">📄 ${nome}</strong>`;
+  $("btn-transcrever").disabled = false;
+  limparTranscricao(false);
+}
+
+// ── Transcrição ──────────────────────────────────────────────
+
+$("btn-transcrever").addEventListener("click", async () => {
+  if (!Estado.arquivo.path) return;
+
+  Estado.transcrevendo = true;
+  Estado.segmentos = [];
+  limparTranscricao(false);
+  setBtnCarregando($("btn-transcrever"), true);
+  $("btn-cancelar").disabled = false;
+  $("btn-transcrever").disabled = true;
+  setStatus("Iniciando…");
+  setProgresso("indet");
+
+  await window.pywebview.api.transcrever(
+    Estado.arquivo.path,
+    $("sel-modelo").value,
+    $("sel-idioma").value
+  );
+  // resultado chega via eventos whisper:*
+});
+
+$("btn-cancelar").addEventListener("click", async () => {
+  await window.pywebview.api.cancelar();
+  $("btn-cancelar").disabled = true;
+  setStatus("Cancelando…");
+});
+
+// ── Eventos vindos do Python ─────────────────────────────────
+
+window.addEventListener("whisper:device", e => {
+  const badge = $("device-badge");
+  if (e.detail.device === "cuda") {
+    badge.className = "cuda";
+    badge.textContent = `⚡ CUDA${e.detail.nome_gpu ? " · " + e.detail.nome_gpu : ""}`;
+  } else {
+    badge.className = "cpu";
+    badge.textContent = "🖥 CPU";
+  }
+  badge.style.display = "flex";
+});
+
+window.addEventListener("whisper:download:inicio", e => {
+  const { modelo, mb_total } = e.detail;
+  $("modal-subtitulo").textContent = `Modelo: ${modelo}${mb_total ? " · ~" + mb_total + " MB" : ""}`;
+  $("modal-progress-fill").style.width = "0%";
+  $("modal-percent").textContent = "0%";
+  $("modal-mb").textContent = mb_total ? `0 MB de ${mb_total} MB` : "";
+  $("modal-download").classList.add("visivel");
+});
+
+window.addEventListener("whisper:download:progresso", e => {
+  const { percent, mb_baixado, mb_total } = e.detail;
+  $("modal-progress-fill").style.width = `${percent}%`;
+  $("modal-percent").textContent = `${percent}%`;
+  $("modal-mb").textContent = `${mb_baixado} MB de ${mb_total} MB`;
+});
+
+window.addEventListener("whisper:download:concluido", () => {
+  $("modal-progress-fill").style.width = "100%";
+  $("modal-percent").textContent = "100%";
+  setTimeout(() => $("modal-download").classList.remove("visivel"), 800);
+});
+
+window.addEventListener("whisper:status", e => {
+  setStatus(e.detail.mensagem);
+});
+
+window.addEventListener("whisper:progresso", e => {
+  // Progresso real (modo chunk)
+  setProgresso(e.detail.percent);
+});
+
+window.addEventListener("whisper:concluido", e => {
+  const { segmentos, texto } = e.detail;
+  Estado.segmentos = segmentos;
+  Estado.transcrevendo = false;
+  setBtnCarregando($("btn-transcrever"), false);
+  $("btn-transcrever").disabled = false;
+  $("btn-cancelar").disabled = true;
+  setProgresso(100);
+  setStatus(`Concluído — ${segmentos.length} segmentos.`);
+
+  $("transcricao-texto").value = texto;
+  $("btn-salvar").disabled = false;
+  $("btn-copiar").disabled = false;
+
+  // Salvar automaticamente se o checkbox estiver marcado
+  if ($("chk-auto-arq").checked) salvarSelecionados(true);
+});
+
+window.addEventListener("whisper:erro", e => {
+  Estado.transcrevendo = false;
+  setBtnCarregando($("btn-transcrever"), false);
+  $("btn-transcrever").disabled = !Estado.arquivo.path;
+  $("btn-cancelar").disabled = true;
+  setProgresso(0);
+  setStatus(`Erro: ${e.detail.mensagem}`, "erro");
+  toast(`Erro na transcrição: ${e.detail.mensagem}`, "erro");
+});
+
+// ── Exportação (arquivo único) ────────────────────────────────
+
+$("btn-salvar").addEventListener("click", () => salvarSelecionados(false));
+
+async function salvarSelecionados(silencioso) {
+  const formatos = [...qAll(".chk-fmt-arq:checked")].map(c => c.value);
+  if (!formatos.length) {
+    if (!silencioso) toast("Marque ao menos um formato de exportação.", "erro");
+    return;
+  }
+
+  for (const fmt of formatos) {
+    const r = await window.pywebview.api.exportar(
+      fmt,
+      Estado.segmentos,
+      Estado.arquivo.nome,
+      $("inp-pasta").value,
+    );
+    if (r.ok) {
+      toast(`Salvo: ${r.nome}`, "ok");
+    } else if (r.erro !== "cancelado") {
+      toast(`Erro ao salvar .${fmt}: ${r.erro}`, "erro");
+    }
+  }
+}
+
+$("btn-copiar").addEventListener("click", async () => {
+  const texto = $("transcricao-texto").value;
+  const r = await window.pywebview.api.copiar_texto(texto);
+  if (r.ok) {
+    const btn = $("btn-copiar");
+    btn.textContent = "Copiado!";
+    setTimeout(() => btn.textContent = "Copiar", 2000);
+  }
+});
+
+// ── Checkboxes e auto-salvar (persistência) ──────────────────
+
+qAll(".chk-fmt-arq").forEach(c => c.addEventListener("change", persistirConfig));
+qAll(".chk-fmt-lote").forEach(c => c.addEventListener("change", persistirConfig));
+$("chk-auto-arq").addEventListener("change", persistirConfig);
+$("chk-auto-lote").addEventListener("change", persistirConfig);
+
+// ── Aba Lote ─────────────────────────────────────────────────
+
+$("btn-lote-add").addEventListener("click", async () => {
+  const arquivos = await window.pywebview.api.selecionar_arquivos();
+  arquivos.forEach(arq => {
+    if (Estado.lote.some(it => it.path === arq.path)) return;
+    Estado.lote.push({ path: arq.path, nome: arq.nome, status: "aguardando", detalhe: "" });
+  });
+  renderizarLote();
+  sincronizarBotoesLote();
+});
+
+$("btn-lote-limpar").addEventListener("click", () => {
+  if (Estado.loteRodando) return;
+  Estado.lote = [];
+  renderizarLote();
+  $("lote-resumo").textContent = "";
+  sincronizarBotoesLote();
+});
+
+$("btn-lote-iniciar").addEventListener("click", async () => {
+  const formatos = [...qAll(".chk-fmt-lote:checked")].map(c => c.value);
+  const autoSalvar = $("chk-auto-lote").checked;
+
+  if (autoSalvar && !formatos.length) {
+    toast("Selecione ao menos um formato de exportação.", "erro");
+    return;
+  }
+
+  const pendentes = Estado.lote.filter(it => ["aguardando", "erro"].includes(it.status));
+  if (!pendentes.length) return;
+
+  Estado.loteRodando = true;
+  sincronizarBotoesLote();
+  setBtnCarregando($("btn-lote-iniciar"), true);
+  $("lote-resumo").textContent = "";
+
+  await window.pywebview.api.iniciar_lote(
+    pendentes,
+    formatos,
+    $("sel-modelo").value,
+    $("sel-idioma").value,
+    $("inp-pasta").value,
+    autoSalvar,
+  );
+});
+
+$("btn-lote-cancelar").addEventListener("click", async () => {
+  await window.pywebview.api.cancelar_lote();
+  $("btn-lote-cancelar").disabled = true;
+});
+
+// Eventos do lote
+window.addEventListener("whisper:lote:progresso", e => {
+  const { index, status, mensagem, arquivos_salvos } = e.detail;
+
+  // Encontra o item correspondente na lista de pendentes
+  const pendentes = Estado.lote.filter(it => ["aguardando", "erro", "processando"].includes(
+    it.status === "concluido" ? "concluido" : it.status
+  ));
+  // index refere-se à posição no array enviado ao Python (pendentes em ordem)
+  const pendentesOrdem = Estado.lote.filter(it => it.status !== "concluido" || true);
+  // Abordagem simples: rastrear pelo índice sequencial de chamada
+  const item = Estado.lote.find((it, i) => {
+    // Usa o index para encontrar o item na lista completa
+    let conta = 0;
+    for (let j = 0; j < Estado.lote.length; j++) {
+      if (["aguardando", "erro"].includes(Estado.lote[j].status) ||
+          Estado.lote[j].status === "processando") {
+        if (conta === index) return j === i;
+        conta++;
+      }
+    }
+    return false;
+  });
+
+  if (item) {
+    item.status = status;
+    item.detalhe = mensagem;
+    if (arquivos_salvos) item.arquivos_salvos = arquivos_salvos;
+  }
+  renderizarLote();
+});
+
+window.addEventListener("whisper:lote:concluido", e => {
+  Estado.loteRodando = false;
+  setBtnCarregando($("btn-lote-iniciar"), false);
+  sincronizarBotoesLote();
+
+  const ok = Estado.lote.filter(it => it.status === "concluido").length;
+  const erros = Estado.lote.filter(it => it.status === "erro").length;
+  const msg = e.detail.cancelado
+    ? "Lote cancelado."
+    : `Concluído — ${ok} ok, ${erros} erro(s).`;
+  $("lote-resumo").textContent = msg;
+  if (!e.detail.cancelado) toast(msg, erros > 0 ? "erro" : "ok");
+});
+
+function renderizarLote() {
+  const lista = $("lote-lista");
+  const vazio = $("lote-lista-vazio");
+
+  lista.innerHTML = "";
+  if (!Estado.lote.length) {
+    vazio.style.display = "flex";
+    return;
+  }
+  vazio.style.display = "none";
+
+  Estado.lote.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "lote-item";
+
+    const badgeClass = {
+      aguardando: "badge-aguardando",
+      processando: "badge-processando",
+      concluido: "badge-concluido",
+      erro: "badge-erro",
+    }[item.status] || "badge-aguardando";
+
+    const badgeTexto = {
+      aguardando: "Aguardando",
+      processando: "Processando…",
+      concluido: "Concluído ✓",
+      erro: "Erro",
+    }[item.status] || item.status;
+
+    const detalheHTML = item.detalhe
+      ? `<div class="lote-item-detalhe">${escHtml(item.detalhe)}</div>`
+      : "";
+
+    div.innerHTML = `
+      <div class="lote-item-nome">
+        ${escHtml(item.nome)}
+        ${detalheHTML}
+      </div>
+      <span class="badge ${badgeClass}">${badgeTexto}</span>
+    `;
+    lista.appendChild(div);
+  });
+}
+
+function sincronizarBotoesLote() {
+  const tem = Estado.lote.length > 0;
+  $("btn-lote-iniciar").disabled = !tem || Estado.loteRodando;
+  $("btn-lote-cancelar").disabled = !Estado.loteRodando;
+  $("btn-lote-limpar").disabled = Estado.loteRodando;
+}
+
+// ── Helpers de UI ────────────────────────────────────────────
+
+function setStatus(msg, tipo) {
+  const el = $("status-label");
+  el.textContent = msg;
+  el.className = tipo ? `${tipo}` : "";
+
+  // Auto-limpa status de "ok" após 4 s
+  if (tipo === "ok") {
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.textContent = ""; el.className = ""; }, 4000);
+  }
+}
+
+function setProgresso(valor) {
+  const fill = $("progress-fill");
+  if (valor === "indet") {
+    fill.classList.add("indet");
+    fill.style.width = "";
+  } else {
+    fill.classList.remove("indet");
+    fill.style.width = `${valor}%`;
+  }
+}
+
+function limparTranscricao(resetArquivo) {
+  Estado.segmentos = [];
+  $("transcricao-texto").value = "";
+  $("btn-salvar").disabled = true;
+  $("btn-copiar").disabled = true;
+  setProgresso(0);
+  setStatus("");
+  if (resetArquivo) {
+    Estado.arquivo = { path: null, nome: null };
+    $("dz-texto").innerHTML = 'Arraste um arquivo aqui ou <strong>clique para selecionar</strong>';
+    $("btn-transcrever").disabled = true;
+  }
+}
+
+function setBtnCarregando(btn, sim) {
+  btn.classList.toggle("carregando", sim);
+  btn.disabled = sim;
+}
+
+function escHtml(str) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// ── Toast ────────────────────────────────────────────────────
+
+function toast(msg, tipo) {
+  const el = document.createElement("div");
+  el.className = `toast toast-${tipo || "ok"}`;
+  el.textContent = msg;
+  $("toast-container").appendChild(el);
+
+  setTimeout(() => {
+    el.classList.add("saindo");
+    el.addEventListener("animationend", () => el.remove());
+  }, 3000);
+}
+
+// ── Persistência de configurações ────────────────────────────
+
+async function persistirConfig() {
+  const cfg = {
+    modelo_padrao: $("sel-modelo").value,
+    idioma_padrao: $("sel-idioma").value,
+    pasta_saida: $("inp-pasta").value,
+    formatos_arquivo: [...qAll(".chk-fmt-arq:checked")].map(c => c.value),
+    auto_salvar_arquivo: $("chk-auto-arq").checked,
+    formatos_batch: [...qAll(".chk-fmt-lote:checked")].map(c => c.value),
+    auto_salvar_batch: $("chk-auto-lote").checked,
+  };
+  await window.pywebview.api.salvar_config(cfg);
+}
+
+async function carregarConfig() {
+  const cfg = await window.pywebview.api.get_config();
+
+  // Modelo
+  const optModelo = $("sel-modelo").querySelector(`option[value="${cfg.modelo_padrao}"]`);
+  if (optModelo) optModelo.selected = true;
+
+  // Idioma
+  const optIdioma = $("sel-idioma").querySelector(`option[value="${cfg.idioma_padrao}"]`);
+  if (optIdioma) optIdioma.selected = true;
+
+  // Pasta
+  if (cfg.pasta_saida) $("inp-pasta").value = cfg.pasta_saida;
+
+  // Formatos arquivo único
+  qAll(".chk-fmt-arq").forEach(c => {
+    c.checked = (cfg.formatos_arquivo || ["txt", "srt"]).includes(c.value);
+  });
+  $("chk-auto-arq").checked = !!cfg.auto_salvar_arquivo;
+
+  // Formatos lote
+  qAll(".chk-fmt-lote").forEach(c => {
+    c.checked = (cfg.formatos_batch || ["txt", "srt"]).includes(c.value);
+  });
+  $("chk-auto-lote").checked = cfg.auto_salvar_batch !== false;
+}
+
+// ── Init ─────────────────────────────────────────────────────
+
+window.addEventListener("pywebviewready", carregarConfig);
+</script>
+</body>
+</html>
