@@ -1,6 +1,29 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+
+# PyInstaller
 build/
 dist/
 *.spec.bak
-assets/ffmpeg-release-essentials.zip
+
+# Modelos Whisper (baixados automaticamente, não commitar)
+assets/models/
+
+# FFmpeg binários (baixados automaticamente pelo setup_build.py)
+assets/bin/
+
+# Config local do usuário
+config.json
+
+# Arquivos de teste gerados
+test_output.*
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
