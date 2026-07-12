@@ -10,7 +10,7 @@ import os
 # Todos os formatos que o FFmpeg (e portanto whisper.load_audio) suporta diretamente
 FORMATOS_SUPORTADOS = {
     ".mp3", ".wav", ".m4a", ".ogg", ".flac",   # áudio
-    ".mp4", ".mkv", ".mov", ".webm",            # vídeo
+    ".mp4", ".mkv", ".mov", ".webm", ".ts",     # vídeo
 }
 
 
